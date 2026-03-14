@@ -2,6 +2,7 @@ import os
 import json
 import argparse
 import warnings
+import inspect
 
 import importlib
 from collections import defaultdict
@@ -29,13 +30,15 @@ def main(model_name: str, model_families: dict, queries: dict, total_frames: int
             generate_response = getattr(module, "generate_response")
             for output_dir, qas in queries.items():
                 print(f"Current output directory is {output_dir}")
-                generate_response(
+                kwargs = dict(
                     model_name=model_name, 
                     queries=qas, 
                     total_frames=total_frames, 
                     output_dir=output_dir,
-                    shuffle=shuffle
                 )
+                if "shuffle" in inspect.signature(generate_response).parameters:
+                    kwargs["shuffle"] = shuffle
+                generate_response(**kwargs)
             return
     
     raise ValueError(f"Model family of the model {model_name} not supported")

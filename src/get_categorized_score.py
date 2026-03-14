@@ -1,11 +1,6 @@
 import os
 import re
 import json
-import pandas as pd
-
-
-from parse_result import get_result_file_list
-
 
 NUM_FRAME = '16'
 
@@ -26,7 +21,41 @@ def get_score(parsed_result_file: str):
     return sum(overall_accuracies), len(overall_accuracies)
 
 
+def get_result_file_dict(results_dir):
+    results_dict = dict()
+
+    if not os.path.exists(results_dir):
+        return results_dict
+
+    type_dirs = os.listdir(results_dir)
+    for type_dir in type_dirs:
+        type_dir = os.path.join(results_dir, type_dir)
+        frame_dirs = [os.path.join(type_dir, d) for d in os.listdir(type_dir)]
+        results_dict[type_dir] = {d: os.listdir(d) for d in frame_dirs}
+
+    return results_dict
+
+
+def get_result_file_list(results_dir):
+    result_file_dict = get_result_file_dict(results_dir)
+
+    result_file_paths = list()
+    for type_dir, frame_dirs in result_file_dict.items():
+        for frame_dir, result_files in frame_dirs.items():
+            for result_file in result_files:
+                result_file_path = os.path.join(frame_dir, result_file)
+                result_file_paths.append(result_file_path)
+    return result_file_paths
+
+
 def main():
+    try:
+        import pandas as pd
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            "pandas is required for src/get_categorized_score.py. "
+            "Install it or use the lightweight seed2_tomato.score script instead."
+        ) from exc
     
     # read in parsed results
     parsed_result_files = get_result_file_list('parsed_results')
@@ -34,7 +63,10 @@ def main():
     for parsed_result_file in parsed_result_files:
 
         split_file_path = parsed_result_file.split(os.sep)
-        reason_type, demo_type = re.match(r"shuffle_(.*)\+(.*)", split_file_path[1]).groups()
+        match = re.match(r"(?:shuffle_)?(.*)\+(.*)", split_file_path[1])
+        if not match:
+            raise ValueError(f"Unexpected result path format: {parsed_result_file}")
+        reason_type, demo_type = match.groups()
         num_frame = split_file_path[2]
         model = split_file_path[3].rsplit('.', 1)[0]
         score, count = get_score(parsed_result_file)

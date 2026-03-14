@@ -251,6 +251,84 @@ def generate_response(model_name: str, queries: list, total_frames: int, output_
             ) + "\n")
 ```
 
+## Seed2.0 Mini Reproduction
+
+This repository now also contains a small reproduction harness for the `Seed2.0-mini` results reported in the Seed2.0 model card on TOMATO.
+
+This harness is maintained by Codex on top of the official TOMATO repository. The benchmark data, videos, and original evaluation code come from TOMATO; the `seed2_tomato/` package is a local Seed2.0-specific adaptation layer added for reproduction.
+
+The reported TOMATO numbers in Table 7 are:
+
+- `Seed2.0-mini`: `47.4`
+- `Seed2.0-mini + Thinking with Tracking`: `51.3`
+
+The local harness below keeps two modes:
+
+- `plain`: a close match to the standard multi-frame prompt
+- `thinking_with_tracking_bbox`: a stricter tracking variant that asks the model to emit per-frame bounding boxes and reason from the target trajectory
+
+### 1. Install dependencies
+
+```bash
+python3 -m venv .venv
+./.venv/bin/pip install -r requirements-seed2.txt gdown
+```
+
+### 2. Download TOMATO videos
+
+```bash
+./.venv/bin/gdown --fuzzy "https://drive.google.com/file/d/1-dNt9bZcp6C3RXuGoAO3EBgWkAHg8NWR/view?usp=drive_link" -O tomato_videos.zip
+unzip tomato_videos.zip
+```
+
+The official video archive is about `12.1GB`.
+
+### 3. Configure API access
+
+Create `.env` in the TOMATO root with:
+
+```bash
+ARK_API_KEY="your_ark_api_key"
+ARK_BASE_URL="https://ark.cn-beijing.volces.com/api/v3"
+SEED20_MINI_MODEL_ID="your_seed2_mini_endpoint_or_model_id"
+```
+
+If your platform exposes a separate endpoint for the bbox tracking variant, also set:
+
+```bash
+SEED20_MINI_TRACKING_BBOX_MODEL_ID="your_tracking_bbox_endpoint_or_model_id"
+```
+
+If you do not set `SEED20_MINI_TRACKING_BBOX_MODEL_ID`, the bbox tracking run will reuse `SEED20_MINI_MODEL_ID` and only change the prompt/tracking scaffold.
+
+### 4. Run plain Seed2.0 Mini
+
+```bash
+./.venv/bin/python -m seed2_tomato.evaluate \
+  --tomato-root . \
+  --mode plain \
+  --model-label seed2.0-mini \
+  --total-frames 16
+```
+
+### 5. Run thinking with tracking bbox
+
+```bash
+./.venv/bin/python -m seed2_tomato.evaluate \
+  --tomato-root . \
+  --mode thinking_with_tracking_bbox \
+  --model-label seed2.0-mini \
+  --total-frames 16
+```
+
+### 6. Score and compare with the report
+
+```bash
+./.venv/bin/python -m seed2_tomato.score ./results/tomato --compare-report
+```
+
+The evaluator is resumable: if the output jsonl already exists, completed ids are skipped automatically.
+
 
 ## Experiments
 

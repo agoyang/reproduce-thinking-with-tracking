@@ -1,0 +1,12 @@
+.env
+.venv/
+results/
+parsed_results/
+videos/
+__pycache__/
+*.pyc
+.DS_Store
+batch_jobs/
+example_cases/
+reports/
+tomato_videos.zip
